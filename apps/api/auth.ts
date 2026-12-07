@@ -4,7 +4,7 @@ import { AppError } from '../../packages/contracts/index.ts';
 import type { Principal } from '../../packages/contracts/index.ts';
 
 const COOKIE = 'jaryn_web_session';
-const LIFETIME = 8 * 3600;
+export const DEFAULT_LOGIN_SESSION_HOURS = 30 * 24;
 const DEFAULT_APP_TOKEN_TTL = 8 * 3600;
 const digest = (value: string) => createHash('sha256').update(value).digest();
 const matches = (left: string, right: string) => timingSafeEqual(digest(left), digest(right));
@@ -47,8 +47,12 @@ function verifyToken(token: string, secret: string) {
   }
 }
 
-export function createAuth({ password, signingKey, externalToken, secure, publicOrigin, opsSecret, opsProduct, opsScope, appTokenTtl = DEFAULT_APP_TOKEN_TTL }: {
+export function createAuth({
+  password, signingKey, externalToken, secure, publicOrigin, loginSessionHours = DEFAULT_LOGIN_SESSION_HOURS,
+  opsSecret, opsProduct, opsScope, appTokenTtl = DEFAULT_APP_TOKEN_TTL,
+}: {
   password: string; signingKey: string; externalToken?: string; secure: boolean; publicOrigin?: string;
+  loginSessionHours?: number;
   /** 与 baizhi-ops BFF 的 SESSION_SECRET 相同；为空则关闭统一工作台登录。 */
   opsSecret?: string;
   /** 交接令牌里必须出现的产品 slug 与 scope。 */
@@ -77,14 +81,9 @@ export function createAuth({ password, signingKey, externalToken, secure, public
     return issueToken(signingKey, { sub: 'admin', orgId, actorId: 'admin', role: 'admin', typ: 'app' }, appTokenTtl);
   }
 
-  /**
-   * 同站子域（ops.example.com / browser.example.com）下再补一个会话 Cookie：
-   * `<img>`、`<a download>` 这类浏览器原生请求带不了 Authorization，只能靠它。
-   * API 请求仍优先用 Bearer；Cookie 只是兜底。
-   */
-  function appCookie() {
-    const expires = String(Date.now() + appTokenTtl * 1000);
-    return authCookie(`${expires}.${sign(expires)}`, appTokenTtl);
+  function sessionCookie(lifetimeSeconds: number) {
+    const expires = String(Date.now() + lifetimeSeconds * 1000);
+    return authCookie(`${expires}.${sign(expires)}`, lifetimeSeconds);
   }
 
   function principal(req: IncomingMessage): Principal | undefined {
@@ -128,7 +127,8 @@ export function createAuth({ password, signingKey, externalToken, secure, public
     return {
       token: issueAppToken(),
       expiresIn: appTokenTtl,
-      cookie: appCookie(),
+      // 嵌入页的下载、图片等原生请求沿用与 Bearer 相同的短期有效期。
+      cookie: sessionCookie(appTokenTtl),
       user: { id: 'admin', username: 'admin', name: '管理员', title: '平台管理员', scopes, products },
     };
   }
@@ -147,8 +147,7 @@ export function createAuth({ password, signingKey, externalToken, secure, public
         throw new AppError('login_invalid', '密码不正确。', 401);
       }
       failures = 0;
-      const expires = String(now + LIFETIME * 1000);
-      return authCookie(`${expires}.${sign(expires)}`, LIFETIME);
+      return sessionCookie(loginSessionHours * 3600);
     },
     endSession: () => authCookie('', 0),
   };

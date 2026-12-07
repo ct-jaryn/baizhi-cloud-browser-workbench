@@ -1,6 +1,6 @@
 # 部署配置与运行维护
 
-首次启动见 [README](../README.md#快速开始)。工作台由 API 和 Worker 组成，同一部署使用相同的应用版本与 PostgreSQL。Compose 默认启动一个 Worker，将 API 映射到宿主机回环地址，并独立保存数据库和素材数据。
+首次启动见 [中文 README](../README.zh-CN.md#快速开始)。工作台由 API 和 Worker 组成，同一部署使用相同的应用版本与 PostgreSQL。Compose 默认启动一个 Worker，将 API 映射到宿主机回环地址，并独立保存数据库和素材数据。
 
 ## 配置
 
@@ -8,6 +8,7 @@
 | --- | --- |
 | `DATABASE_URL` | 本机运行时使用。Compose 使用 `COMPOSE_DATABASE_URL`，其中的主机名为 `postgres` |
 | `APP_ADMIN_PASSWORD`、`APP_SESSION_SECRET` | 管理员密码和会话签名密钥 |
+| `APP_LOGIN_SESSION_HOURS` | 密码登录有效期，单位为小时，接受 1–2160 的整数，默认 720（30 天） |
 | `APP_PUBLIC_ORIGIN`、`APP_COOKIE_SECURE` | 对外提供服务时设置为实际的 HTTPS 来源和 `1` |
 | `CAPYBROWSER_API_KEY`、`BROWSER_SETTINGS_SECRET` | 通过环境变量配置百智云 API Key，或给 API 与 Worker 提供同一密钥以启用页面保存 |
 | `MODEL_API_URL`、`MODEL_API_KEY`、`MODEL_NAME` | 使用兼容 Chat Completions 的模型。供应商根地址含 `/v1` 时保留该路径 |
@@ -15,6 +16,8 @@
 | `TASK_EXECUTION_SECRET` | API 与全部 Worker 共用的检查点加密密钥，用于智能任务暂停与接管 |
 | `ASSET_OBJECT_DIRECTORY` | 原生部署的私有对象目录，API 与 Worker 共用。Compose 自动挂载对象卷 |
 | `EXTERNAL_ACCESS_TOKEN` | 直接预授权外部工具的令牌，适合隔离的本地测试 |
+
+密码登录后，同一浏览器重新打开工作台会继续使用会话，直到退出或达到本次登录的固定期限。退出登录会清除当前浏览器的会话 Cookie。修改时长从下次密码登录生效，升级前已登录的浏览器沿用原到期时间。重启或更新服务时保留 `APP_SESSION_SECRET` 可以延续已有会话，轮换该密钥会使现有会话失效。嵌入工作台的交接登录仍为 8 小时。
 
 浏览器设置、模型设置、检查点的加密密钥应分别生成并持久保存，每个至少 32 字节。Compose 仅向 Worker 传入部署模型密钥，API 通过配置状态展示模型入口。通过 HTTPS 反向代理部署时，由代理终止 TLS，保留产品对外的 Origin，允许任务事件流和大文件传输。
 

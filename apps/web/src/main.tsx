@@ -107,7 +107,7 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
 
   return <Gate>
     <h1>登录工作台</h1>
-    <p>使用部署者设置的工作区密码。</p>
+    <p>使用工作区密码登录。此浏览器会保留登录状态，共用设备用完后请退出。</p>
     <form className="form" onSubmit={submit}>
       <div className="field">
         <label htmlFor="workspace-password">工作区密码</label>

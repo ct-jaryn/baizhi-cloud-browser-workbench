@@ -82,11 +82,32 @@ test('exchange 拒绝产品不匹配、scope 缺失和过期令牌', () => {
   );
 });
 
-test('cookie 登录仍然可用，且不受 Bearer 逻辑影响', () => {
-  const cookie = auth.startSession('admin-password-for-test');
-  const value = cookie.split(';')[0];
-  const principal = auth.principal({ headers: { cookie: value } } as never);
-  assert.deepEqual(principal, { orgId: 'default', actorId: 'admin', role: 'admin' });
+test('密码登录在重启后保持 30 天，签名期限与浏览器 Cookie 一致', t => {
+  const start = Date.now();
+  let now = start;
+  t.mock.method(Date, 'now', () => now);
+  const options = { password: 'admin-password-for-test', signingKey: SIGNING_KEY, secure: true };
+  const cookie = createAuth(options).startSession(options.password);
+  const lifetime = 30 * 24 * 3600;
+  const [ticket, ...attributes] = cookie.split('; ');
+  assert.deepEqual(attributes, ['Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${lifetime}`, 'Secure']);
+
+  const request = { headers: { cookie: ticket } } as never;
+  const restarted = createAuth(options);
+  now = start + lifetime * 1000 - 1;
+  assert.equal(restarted.principal(request)?.role, 'admin');
+  now++;
+  assert.equal(restarted.principal(request), undefined);
+});
+
+test('升级后接受原有的 8 小时会话并按原签名时间过期', t => {
+  const start = Date.now();
+  const expires = String(start + 8 * 3600 * 1000);
+  const signature = createHmac('sha256', SIGNING_KEY).update(expires).digest('base64url');
+  const request = { headers: { cookie: `jaryn_web_session=${expires}.${signature}` } } as never;
+  assert.equal(auth.principal(request)?.role, 'admin');
+  t.mock.method(Date, 'now', () => Number(expires));
+  assert.equal(auth.principal(request), undefined);
 });
 
 test('缺少 OPS_SESSION_SECRET 时关闭 exchange', () => {
@@ -160,7 +181,7 @@ test('embedded exchange runs end to end against the isolated API', { skip: dbSki
     port = await reservablePort();
     api = spawn(process.execPath, [fileURLToPath(new URL('./index.ts', import.meta.url))], {
       env: { PATH: process.env.PATH, DATABASE_URL: scoped.href, APP_HOST: '127.0.0.1', PORT: String(port),
-        APP_ADMIN_PASSWORD: 'embedded-admin-password', APP_SESSION_SECRET: SIGNING_KEY,
+        APP_ADMIN_PASSWORD: 'embedded-admin-password', APP_SESSION_SECRET: SIGNING_KEY, APP_LOGIN_SESSION_HOURS: '48',
         OPS_SESSION_SECRET: OPS_SECRET, OPS_PRODUCT_SLUG: 'cloud-browser', OPS_REQUIRED_SCOPE: 'cloud.use' },
       stdio: ['ignore', 'ignore', 'ignore'],
     });
@@ -198,7 +219,21 @@ test('embedded exchange runs end to end against the isolated API', { skip: dbSki
   assert.equal(body.expiresIn, 8 * 3600);
   assert.deepEqual(body.user.products, ['cloud-browser']);
   assert.ok(body.user.scopes.includes('cloud.use'));
-  assert.ok(accepted.headers.get('set-cookie')?.includes('jaryn_web_session='));
+  assert.match(accepted.headers.get('set-cookie') ?? '', /Max-Age=28800(?:;|$)/);
+
+  const login = await fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'embedded-admin-password' }),
+  });
+  assert.equal(login.status, 200);
+  const loginCookie = login.headers.get('set-cookie') ?? '';
+  assert.match(loginCookie, /Max-Age=172800(?:;|$)/);
+  const session = (cookie: string) => fetch(base + '/api/session', { headers: { cookie: cookie.split(';')[0] } }).then(res => res.json());
+  assert.deepEqual(await session(loginCookie), { authenticated: true });
+  const logout = await fetch(base + '/api/auth/logout', { method: 'POST', headers: { cookie: loginCookie.split(';')[0] } });
+  assert.equal(logout.status, 204);
+  const clearedCookie = logout.headers.get('set-cookie') ?? '';
+  assert.match(clearedCookie, /^jaryn_web_session=; Path=\/; HttpOnly; SameSite=Lax; Max-Age=0$/);
+  assert.deepEqual(await session(clearedCookie), { authenticated: false });
 
   const status = await fetch(base + '/api/status', { headers: { authorization: `Bearer ${body.token}` },
     signal: AbortSignal.timeout(3000) });

@@ -22,7 +22,7 @@ import { WorkerRuntimeStore } from '../../packages/storage/worker-runtime.ts';
 import { acquireDeploymentLock } from '../../packages/storage/deployment-lock.ts';
 import { readDeploymentMetrics } from '../../packages/storage/metrics.ts';
 import { renderMetrics } from './metrics.ts';
-import { bearerFrom, createAuth } from './auth.ts';
+import { bearerFrom, createAuth, DEFAULT_LOGIN_SESSION_HOURS } from './auth.ts';
 import { ExternalAccess } from '../../packages/storage/access.ts';
 import { accessRoutes } from './access-routes.ts';
 import { attemptNumber, catalog, delegatedTaskApiInput, dispatch, id, idempotencyKey, taskInput, terminal } from './external.ts';
@@ -132,6 +132,7 @@ if (metricsToken && metricsToken.length < 24) throw new Error('METRICS_TOKEN 至
 const auth = createAuth({
   password: requiredEnv('APP_ADMIN_PASSWORD'),
   signingKey: requiredEnv('APP_SESSION_SECRET'),
+  loginSessionHours: integerEnv('APP_LOGIN_SESSION_HOURS', DEFAULT_LOGIN_SESSION_HOURS, 1, 90 * 24),
   externalToken: process.env.EXTERNAL_ACCESS_TOKEN?.trim(),
   secure: process.env.APP_COOKIE_SECURE === '1',
   publicOrigin: process.env.APP_PUBLIC_ORIGIN?.trim(),

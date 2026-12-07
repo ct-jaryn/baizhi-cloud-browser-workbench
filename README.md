@@ -1,24 +1,28 @@
-# Baizhi 云浏览器工作台
+# Baizhi Cloud Browser Workbench
 
-**用一个可自托管的开源工作台，把网页任务交给百智云云浏览器。**
+**English** · [简体中文](README.zh-CN.md)
 
-你可以直接打开一个云端浏览器，或者把网页任务交给 Agent。网页在长亭百智云 CapyBrowser 中运行，你可以在工作台查看进度，在需要登录或确认时接手。经供应商确认保存的浏览器空间可在后续任务中复用。
+Baizhi Cloud Browser Workbench is an open-source, self-hosted workspace for people and AI agents that use **CapyBrowser**, the cloud browser from Baizhi Cloud (长亭百智云). An agent can read a page, test a form, or run a scheduled workflow. You can watch the browser, take over when a site needs a login or confirmation, and inspect what happened after the task ends.
 
-[了解百智云云浏览器](https://www.baizhi.cloud/landing/capybrowser) · [云浏览器控制台](https://capybrowser.app.baizhi.cloud/overview) · [探索长亭百智云产品](https://baizhi.cloud/)
+You host the React/Vite interface, Node.js API and worker, and PostgreSQL database. CapyBrowser runs the remote browsers. Manual browsing and external agents need a CapyBrowser API key for live sessions. Only tasks driven by the workbench's own model need a configured model provider. Cloud browser and model usage are billed by their respective providers.
 
-## 可以做什么
+[CapyBrowser product page](https://www.baizhi.cloud/landing/capybrowser) · [CapyBrowser console](https://capybrowser.app.baizhi.cloud/overview) · [Baizhi Cloud products](https://baizhi.cloud/)
 
-- **手动操作云浏览器**。从工作台打开网页、观看画面、输入并结束会话。可选浏览器空间及网络出口。
-- **运行可追踪的网页任务**。使用兼容 OpenAI Chat Completions 的模型读取公开资料、测试你有权限的网页或处理工作流程。任务页会展示事件、工具回执和会话释放状态。
-- **接入已有的 Agent**。通过工作台提供的 HTTP 或 Streamable HTTP MCP 调用浏览器工具。也可以在工作台配置定时任务，查看每次运行记录。
+## What can I use it for?
 
-项目采用 React、Vite、Node.js 和 PostgreSQL。Web、API 与 Worker 由你部署，浏览器运行由 CapyBrowser 提供。模型服务可按需接入，服务用量按各供应商的规则计费。
+| Goal | How the workbench helps |
+| --- | --- |
+| Browse manually or sign in once for later tasks | Open an interactive cloud session and choose a browser profile and network route. Reuse the same profile after CapyBrowser confirms it was saved, while the site's login remains valid. |
+| Collect public information or test a web workflow | Give a tool-calling model a goal on a site you can access. Run it once or on a schedule, then inspect the task events, individual actions and session release status. |
+| Give an existing AI agent a browser | Keep the agent's own model and connect to the workbench over the Model Context Protocol (MCP) or HTTP. Use a task ID to track progress, inspect results and release the browser. |
 
-## 快速开始
+<a name="快速开始"></a>
+
+## Quick start
 
 ### Docker Compose
 
-克隆仓库并进入项目目录。首次启动时复制配置模板。
+Clone the repository and create the deployment configuration.
 
 ```sh
 git clone https://github.com/ct-jaryn/baizhi-cloud-browser-workbench.git
@@ -26,14 +30,14 @@ cd baizhi-cloud-browser-workbench
 cp .env.example .env
 ```
 
-填写 `.env` 中的四个字段。
+Set these four values in `.env`.
 
-| 字段 | 填写方式 |
+| Variable | Value |
 | --- | --- |
-| `APP_ADMIN_PASSWORD` | 工作台登录密码，至少 12 个字符 |
-| `APP_SESSION_SECRET` | 会话签名密钥，至少 32 个字符，可用 `openssl rand -hex 32` 生成 |
-| `POSTGRES_PASSWORD` | 为此部署设置的 PostgreSQL 密码，可用 `openssl rand -hex 24` 生成 |
-| `COMPOSE_DATABASE_URL` | `postgresql://jaryn:你的数据库密码@postgres:5432/jaryn_cloud`，密码与上一项一致，URL 保留字符需编码 |
+| `APP_ADMIN_PASSWORD` | A workbench login password of at least 12 characters. |
+| `APP_SESSION_SECRET` | A persistent session signing secret of at least 32 characters. Generate one with `openssl rand -hex 32`. |
+| `POSTGRES_PASSWORD` | A database password for this deployment. Generate one with `openssl rand -hex 24`. |
+| `COMPOSE_DATABASE_URL` | `postgresql://jaryn:PASSWORD@postgres:5432/jaryn_cloud`. Replace `PASSWORD` with the database password and URL-encode any reserved characters. |
 
 ```sh
 docker compose up --build -d
@@ -41,11 +45,13 @@ docker compose ps
 curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:7476/health
 ```
 
-打开 [本机工作台](http://127.0.0.1:7476/)，使用管理员密码登录。Compose 会创建 PostgreSQL、运行迁移并启动 API 和 Worker，数据库和素材各有独立的持久卷。
+When the health endpoint returns `{"ok":true}`, open the workbench and sign in with `APP_ADMIN_PASSWORD`. Compose provisions PostgreSQL, runs the migrations, and starts the API and worker. Database records and uploaded assets have separate persistent volumes. [Open the local workbench](http://127.0.0.1:7476/)
 
-### 本地开发
+<a name="本地开发"></a>
 
-准备 Node.js 24（含 npm）和专用的 PostgreSQL 18 数据库。首次配置时复制 `.env.example` 为 `.env`，填写 `DATABASE_URL`、`APP_ADMIN_PASSWORD` 和 `APP_SESSION_SECRET`。原生启动使用 `DATABASE_URL`，Compose 使用上表中的 `COMPOSE_DATABASE_URL`。
+### Local development
+
+Install Node.js 24 with npm and create a dedicated PostgreSQL 18 database. Copy `.env.example` to `.env` and set `DATABASE_URL` to that database. Also set `APP_ADMIN_PASSWORD` and `APP_SESSION_SECRET` as above. Native processes read `DATABASE_URL`, while Compose reads `COMPOSE_DATABASE_URL`.
 
 ```sh
 npm ci
@@ -54,30 +60,36 @@ npm run build:web
 npm run start:api
 ```
 
-在另一个终端进入同一目录，运行 `npm run start:worker`。打开 [本机工作台](http://127.0.0.1:7476/)。开发前端时可另开 `npm run dev:web`，在 [Vite 开发地址](http://127.0.0.1:5173/) 预览。
+Run `npm run start:worker` in a second terminal in the same directory. Open the workbench on port 7476. For UI development, run `npm run dev:web` and open the Vite preview. [Local workbench](http://127.0.0.1:7476/) · [Vite preview](http://127.0.0.1:5173/)
 
-## 试用一次云浏览器
+## Try a cloud browser
 
-1. 在百智云云浏览器控制台获取自己的 API Key，将它配置为 `CAPYBROWSER_API_KEY`。也可以先配置 `BROWSER_SETTINGS_SECRET`，再到「运行配置 → 云浏览器连接」保存 Key。 [官方接入指南](https://capybrowser.app.baizhi.cloud/docs/installation.md)
-2. 登录工作台，打开「云浏览器 → 手动会话」，用 `https://example.com/` 测试打开和观看页面。这个流程只需要云浏览器 Key。
-3. 完成后在工作台结束会话，确认浏览器已释放。实际费用可在百智云云浏览器控制台查看。 [百智云云浏览器](https://www.baizhi.cloud/landing/capybrowser)
+1. Get a CapyBrowser API key from the console and set `CAPYBROWSER_API_KEY`. To save it through the UI instead, configure the same `BROWSER_SETTINGS_SECRET` on the API and worker, then open **运行配置 → 云浏览器连接** (Runtime settings → Cloud browser connection). [Provider setup guide](https://capybrowser.app.baizhi.cloud/docs/installation.md)
+2. Sign in and open **云浏览器 → 手动会话** (Cloud browser → Manual session). Open `https://example.com/` and check that you can see the page. A manual session needs only the cloud browser key.
+3. End the session in the workbench and check that the browser was released. Usage charges are available in the provider console. [CapyBrowser console](https://capybrowser.app.baizhi.cloud/overview)
 
-修改 `.env` 后，Compose 部署执行 `docker compose up -d --no-deps api worker` 以应用新环境变量，本地开发则重启 API 和 Worker。
+After editing `.env`, apply it with `docker compose up -d --no-deps api worker`, or restart the API and worker for a native deployment.
 
-要运行模型驱动的智能任务，选择支持 Chat Completions 和工具调用的模型，填写 `MODEL_API_URL`、`MODEL_API_KEY` 和 `MODEL_NAME`。如需暂停并在原会话接管，为 API 和所有 Worker 配置同一个至少 32 字节的 `TASK_EXECUTION_SECRET`。 [百智云模型商店](https://baizhi.cloud/landing/model-square) · [工作台使用指南](docs/usage.md)
+To have the workbench run tasks with a model, set `MODEL_API_URL`, `MODEL_API_KEY` and `MODEL_NAME` for an OpenAI-compatible Chat Completions model that supports tool calls. To pause a task for human takeover and resume in the same browser, configure the same `TASK_EXECUTION_SECRET` of at least 32 bytes on the API and every worker. [Baizhi Cloud model catalog](https://baizhi.cloud/landing/model-square) · [Workbench user guide (中文)](docs/usage.md)
 
-## 文档
+## Connect an AI agent
 
-- [工作台使用指南](docs/usage.md)
-- [HTTP、MCP 与外部 Agent 接入](docs/external-access.md)
-- [部署配置与运行维护](docs/deployment.md)
-- [架构与接口](docs/architecture.md)
-- [CapyBrowser 集成](docs/capybrowser.md)
-- [云浏览器容量与验收](docs/capacity.md)
-- [部署备份与恢复](docs/deployment-recovery.md)
+Point a Streamable HTTP MCP client at `/mcp` on your workbench and send a workbench access token in `Authorization: Bearer <token>`. A client that speaks stdio can use the included bridge. Start with `tools/list` to inspect tool names and arguments. HTTP clients can inspect `GET /api/agent/catalog` and call tools via `POST /api/agent/call`. [Agent quickstart](docs/agent-quickstart.md) · [Access tokens, stdio and HTTP examples (中文)](docs/external-access.md)
 
-## 贡献与许可证
+A typical run calls `task_begin`, then `task_start`, uses tools such as `read_page`, and finishes with `task_end`. Keep the task ID and check `task_status` until `browser.status` is `released`. To verify a configured deployment end to end, `npm run deployment:browser-smoke` exercises a real cloud browser and checks release. The guide lists the required credentials and the cloud usage involved. [Browser smoke test (中文)](docs/external-access.md#验收外部浏览器任务)
 
-欢迎反馈自托管、云浏览器接入和工作台使用问题，也欢迎补充文档、测试和代码。 [贡献指南](CONTRIBUTING.md) · [安全问题报告](SECURITY.md)
+## Documentation
 
-项目源码采用 [AGPL-3.0-only](LICENSE)。从上游项目迁入的代码与站点规则在对应目录的 `SOURCE.md` 记录来源。
+| Guide | Covers |
+| --- | --- |
+| [Workbench user guide (中文)](docs/usage.md) | Manual sessions, tasks, schedules and human takeover |
+| [Agent quickstart (English)](docs/agent-quickstart.md) · [External access (中文)](docs/external-access.md) | MCP, HTTP, permissions and task lifecycle |
+| [Deployment (中文)](docs/deployment.md) · [Backup and recovery (中文)](docs/deployment-recovery.md) | Configuration, health checks, persistent data and restores |
+| [Architecture (中文)](docs/architecture.md) · [CapyBrowser integration (中文)](docs/capybrowser.md) | Services, APIs, browser profiles and provider responsibilities |
+| [Capacity and verification (中文)](docs/capacity.md) | Worker concurrency, cloud browser limits and acceptance checks |
+
+## Contributing and license
+
+Issues, documentation improvements, tests and code contributions are welcome. Use the project's security reporting channel for vulnerabilities. [Contributing (中文)](CONTRIBUTING.md) · [Security policy (中文)](SECURITY.md)
+
+The source code is licensed under the GNU Affero General Public License v3.0 only. Imported code and site rules include provenance in the relevant directory's `SOURCE.md`. [AGPL-3.0-only license](LICENSE)
