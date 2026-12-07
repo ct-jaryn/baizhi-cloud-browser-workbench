@@ -1,0 +1,7 @@
+.cloud-management { display: grid; gap: 14px; }
+.pricing-facts dd { font-weight: 760; font-size: 1.3125rem; }
+
+
+.manual-session-preview { margin: 12px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); }
+.manual-session-preview figcaption { margin-bottom: 8px; line-height: 1.6; }
+.manual-session-preview img { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 6px; background: #000; }

@@ -1,0 +1,42 @@
+.automation-dialog { width: min(610px, calc(100% - 28px)); }
+.automation-dialog textarea { min-height: 108px; }
+.schedule-goal-polish { display: grid; gap: 8px; }
+.schedule-goal-polish > .field-note { margin: 0; }
+.schedule-goal-polish-result { display: grid; gap: 8px; max-height: 340px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); }
+.schedule-goal-polish-result h3 { margin: 0; font-size: 0.8125rem; }
+.schedule-goal-polish-result p { margin: 0; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.schedule-mode-note { margin: -9px 0 0; }
+.schedule-browser-defaults > p { margin: 0 0 8px; }
+.schedule-variants { display: grid; gap: 12px; }
+.schedule-variants-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.schedule-variants-header h3 { margin: 0; font-size: 0.9375rem; }
+.schedule-variants > .btn { justify-self: start; }
+.schedule-variant { display: grid; gap: 11px; min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.schedule-variant legend { padding: 0 5px; color: var(--text-heading); font-weight: 650; }
+.schedule-variant .resource-actions .btn { min-height: 34px; }
+.schedule-check { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.schedule-check input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.schedule-history-heading { border-bottom: 1px solid var(--line); }
+.schedule-history-heading .quiet { margin: 5px 0 0; }
+.schedule-history-heading .alert { margin-top: 8px; }
+.schedule-run-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.schedule-run-list > li + li { border-top: 1px solid var(--line); }
+.schedule-run-batch-heading { padding: 12px 20px; background: var(--surface-tint); border-bottom: 1px solid var(--line); }
+.schedule-run-batch .schedule-run-row { padding-left: 30px; }
+.schedule-row .resource-summary p { margin-top: 5px; }
+.schedule-row .actions { justify-content: flex-end; }
+.schedule-task-bindings select { min-width: 0; text-overflow: ellipsis; }
+.schedule-binding-warning { color: var(--amber); overflow-wrap: anywhere; }
+.schedule-catalog-refresh { margin-top: -10px; }
+.schedule-catalog-refresh .btn { padding-inline: 0; }
+.schedule-bindings-summary { margin-top: 5px; }
+.schedule-bindings-summary summary { color: var(--accent); font-size: 0.75rem; cursor: pointer; }
+.schedule-bindings-summary ul { display: grid; gap: 8px; margin: 8px 0; padding-left: 18px; }
+
+@media (max-width: 870px) {
+  .resource-row.schedule-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .schedule-row .actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (max-width: 400px) {
+  .automation-dialog .resource-form-row { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "baizhi-cloud-browser-workbench",
+  "version": "0.1.0",
+  "description": "Self-hosted cloud browser workspace and Agent integration for Baizhi Cloud CapyBrowser.",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/ct-jaryn/baizhi-cloud-browser-workbench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ct-jaryn/baizhi-cloud-browser-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ct-jaryn/baizhi-cloud-browser-workbench/issues"
+  },
+  "keywords": ["capybrowser", "baizhi-cloud", "cloud-browser", "mcp", "browser-automation"],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "deployment:capacity": "node -- scripts/deployment-capacity.ts",
+    "deployment:browser-smoke": "node -- scripts/external-browser-smoke.mjs",
+    "deployment:browser-cohort": "node -- scripts/external-browser-cohort.mjs",
+    "deployment:backup": "node --env-file-if-exists=.env scripts/deployment-recovery.ts backup",
+    "deployment:verify": "node --env-file-if-exists=.env scripts/deployment-recovery.ts verify",
+    "deployment:restore": "node --env-file-if-exists=.env scripts/deployment-recovery.ts restore",
+    "start:api": "node --env-file-if-exists=.env apps/api/index.ts",
+    "start:worker": "node --env-file-if-exists=.env apps/worker/index.ts",
+    "dev:web": "vite apps/web --config apps/web/vite.config.ts",
+    "build:web": "vite build apps/web --config apps/web/vite.config.ts",
+    "typecheck:server": "tsc --noEmit -p tsconfig.server.json",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "pg": "8.23.1",
+    "playwright-core": "1.65.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ws": "8.23.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

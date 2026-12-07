@@ -1,0 +1,16 @@
+.model-settings-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px 18px; padding: 15px 21px; }
+.model-settings-list li + li { border-top: 1px solid var(--line); }
+.model-settings-description { display: grid; gap: 5px; flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 0.75rem; }
+.model-settings-name { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.model-settings-name strong { color: var(--text); font-size: 0.9375rem; }
+.model-settings-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.model-settings-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.model-settings-prices { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.model-settings-prices legend { padding: 0 4px; font-weight: 650; }
+.model-settings-price-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+.model-settings-checkbox { display: flex; align-items: center; gap: 7px; }
+.model-settings-checkbox input { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--accent); }
+@media (max-width: 540px) {
+  .model-settings-limits, .model-settings-price-fields { grid-template-columns: minmax(0, 1fr); }
+  .model-settings-row { padding-inline: 15px; }
+}

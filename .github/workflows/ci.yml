@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: 类型与构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck:server
+      - run: npm run typecheck:web
+      - run: npm run build:web
+
+  test:
+    name: 隔离测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jaryn_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      JARYN_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/jaryn_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: 安装隔离 Chromium
+        run: node_modules/.bin/playwright-core install --with-deps chromium
+      - name: 写入 Chromium 路径
+        run: |
+          chrome="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')"
+          echo "JARYN_BROWSER_TEST_EXECUTABLE=$chrome" >> "$GITHUB_ENV"
+      - run: npm test -- --test-concurrency=2

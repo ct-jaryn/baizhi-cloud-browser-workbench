@@ -1,0 +1,128 @@
+name: baizhi-cloud-browser-workbench
+x-runtime: &runtime
+  image: baizhi-cloud-browser-workbench:local
+  build:
+    context: .
+  environment: &database
+    DATABASE_URL: ${COMPOSE_DATABASE_URL:?Set COMPOSE_DATABASE_URL with the matching PostgreSQL password}
+  init: true
+
+services:
+  postgres:
+    image: postgres:18-bookworm
+    command:
+      - postgres
+      - -c
+      - "max_connections=${POSTGRES_MAX_CONNECTIONS:-200}"
+      - -c
+      - "reserved_connections=${POSTGRES_RESERVED_CONNECTIONS:-0}"
+      - -c
+      - "superuser_reserved_connections=${POSTGRES_SUPERUSER_RESERVED_CONNECTIONS:-3}"
+    environment:
+      POSTGRES_DB: jaryn_cloud
+      POSTGRES_USER: jaryn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 4s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+  migrate:
+    <<: *runtime
+    command: [node, scripts/migrate.ts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *runtime
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      API_DB_POOL_SIZE: ${API_DB_POOL_SIZE:-10}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?Set APP_ADMIN_PASSWORD}
+      APP_SESSION_SECRET: ${APP_SESSION_SECRET:?Set APP_SESSION_SECRET}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-0}
+      APP_PUBLIC_ORIGIN: ${APP_PUBLIC_ORIGIN:-}
+      OPS_SESSION_SECRET: ${OPS_SESSION_SECRET:-}
+      OPS_PRODUCT_SLUG: ${OPS_PRODUCT_SLUG:-cloud-browser}
+      OPS_REQUIRED_SCOPE: ${OPS_REQUIRED_SCOPE:-cloud.use}
+      APP_FRAME_ANCESTORS: "${APP_FRAME_ANCESTORS:-'self' http://127.0.0.1:5173}"
+      APP_EDITION: ${APP_EDITION:-internal}
+      BROWSER_SETTINGS_SECRET: ${BROWSER_SETTINGS_SECRET:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      EXTERNAL_ACCESS_TOKEN: ${EXTERNAL_ACCESS_TOKEN:-}
+      ALLOW_EXTERNAL_MODEL: ${ALLOW_EXTERNAL_MODEL:-0}
+      CAPYBROWSER_API_KEY: ${CAPYBROWSER_API_KEY:-}
+      CAPYBROWSER_PROVIDER_LIMIT: ${CAPYBROWSER_PROVIDER_LIMIT:-5}
+      KNOWLEDGE_WEB_PROXY_ID: ${KNOWLEDGE_WEB_PROXY_ID:-}
+      TASK_EXECUTION_SECRET: ${TASK_EXECUTION_SECRET:-}
+      MODEL_API_URL: ${MODEL_API_URL:-}
+      MODEL_CONFIGURED: ${MODEL_API_KEY:+1}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_SETTINGS_SECRET: ${MODEL_SETTINGS_SECRET:-}
+      MODEL_ALLOWED_ORIGINS: ${MODEL_ALLOWED_ORIGINS:-}
+      MODEL_ALLOW_HTTP_LOOPBACK: ${MODEL_ALLOW_HTTP_LOOPBACK:-0}
+      EXTERNAL_KB_ALLOWED_ORIGINS: ${EXTERNAL_KB_ALLOWED_ORIGINS:-}
+      EXTERNAL_KB_ENCRYPTION_KEY: ${EXTERNAL_KB_ENCRYPTION_KEY:-}
+    volumes:
+      - objects:/var/lib/jaryn/objects
+    ports:
+      - '127.0.0.1:${WEB_PORT:-7476}:7476'
+    restart: unless-stopped
+
+  worker:
+    <<: *runtime
+    scale: ${WORKER_REPLICAS:-1}
+    command: [node, apps/worker/index.ts]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      CAPYBROWSER_API_KEY: ${CAPYBROWSER_API_KEY:-}
+      BROWSER_SETTINGS_SECRET: ${BROWSER_SETTINGS_SECRET:-}
+      KNOWLEDGE_WEB_PROXY_ID: ${KNOWLEDGE_WEB_PROXY_ID:-}
+      CAPYBROWSER_PROVIDER_LIMIT: ${CAPYBROWSER_PROVIDER_LIMIT:-5}
+      CAPYBROWSER_MAX_SECONDS: ${CAPYBROWSER_MAX_SECONDS:-900}
+      CAPYBROWSER_IDLE_SECONDS: ${CAPYBROWSER_IDLE_SECONDS:-120}
+      WORKER_CONNECTIONS: ${WORKER_CONNECTIONS:-12}
+      TASK_EXECUTION_SECRET: ${TASK_EXECUTION_SECRET:-}
+      MODEL_API_URL: ${MODEL_API_URL:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_VISION: ${MODEL_VISION:-0}
+      MODEL_TASK_MAX_STEPS: ${MODEL_TASK_MAX_STEPS:-20}
+      MODEL_TASK_TOKEN_BUDGET: ${MODEL_TASK_TOKEN_BUDGET:-30000}
+      MODEL_SETTINGS_SECRET: ${MODEL_SETTINGS_SECRET:-}
+      MODEL_ALLOWED_ORIGINS: ${MODEL_ALLOWED_ORIGINS:-}
+      MODEL_ALLOW_HTTP_LOOPBACK: ${MODEL_ALLOW_HTTP_LOOPBACK:-0}
+    volumes:
+      - objects:/var/lib/jaryn/objects
+    stop_grace_period: 45s
+    restart: unless-stopped
+
+  recovery:
+    image: baizhi-cloud-browser-workbench-recovery:local
+    profiles: [recovery]
+    build:
+      context: .
+      target: recovery
+    init: true
+    environment:
+      <<: *database
+      MODEL_SETTINGS_SECRET: ${MODEL_SETTINGS_SECRET:-}
+      TASK_EXECUTION_SECRET: ${TASK_EXECUTION_SECRET:-}
+      EXTERNAL_KB_ENCRYPTION_KEY: ${EXTERNAL_KB_ENCRYPTION_KEY:-}
+    volumes:
+      - objects:/var/lib/jaryn/objects
+
+volumes:
+  database:
+  objects:

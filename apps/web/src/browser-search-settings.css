@@ -1,0 +1,7 @@
+.browser-search-feedback .quiet { margin: 8px 0 0; }
+.browser-search-toggle { display: flex; align-items: flex-start; gap: 10px; }
+.browser-search-toggle input { width: 17px; height: 17px; min-height: 0; margin: 2px 0 0; accent-color: var(--accent); }
+.browser-search-toggle span { display: grid; gap: 4px; }
+.browser-search-toggle strong { color: var(--text-heading); }
+.browser-search-toggle small { line-height: 1.5; }
+.browser-search-guidance { margin: 0; }

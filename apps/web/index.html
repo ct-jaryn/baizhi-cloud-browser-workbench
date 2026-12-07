@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 支持浅/深两套配色：浏览器据此主题化原生滚动条、表单与画布底色 -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f7fb" />
+    <meta name="description" content="Baizhi 云浏览器工作台" />
+    <script>
+      (function () {
+        var mode = 'light';
+        try {
+          var saved = localStorage.getItem('jaryn-theme');
+          mode = saved === 'light' || saved === 'dark' ? saved
+            : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.dataset.theme = mode;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = mode === 'dark' ? '#0b1220' : '#f4f7fb';
+        } catch (error) {
+          document.documentElement.dataset.theme = mode;
+        }
+      })();
+    </script>
+    <title>Baizhi 云浏览器工作台</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
