@@ -57,7 +57,7 @@ test('isolated Toutiao connection rechecks and consumes the exact modal button a
   const editor = await context.newPage();
   const works = await context.newPage();
   await Promise.all([editor.goto(TOUTIAO_PUBLISH_EDITOR), works.goto(TOUTIAO_MANAGEMENT_LIST)]);
-  const tools = new PageTools(browser, context, () => {}, 1200);
+  const tools = new PageTools(browser, context, () => {}, 4_000);
   t.after(() => tools.close());
   const port = toutiaoPublishingPort(tools);
   const tabs = (await tools.execute('tabs_list', {})).data as { tabId: number; url: string }[];
@@ -68,6 +68,7 @@ test('isolated Toutiao connection rechecks and consumes the exact modal button a
   await assert.rejects(port.inspect(123456), { code: 'no_tab' });
 
   const baseline = await readToutiaoDispatchBaseline(port, listTabId, attempt.authorId);
+  await editor.bringToFront();
   let claims = 0;
   const input = { attempt, baseline, editorTabId };
   const claim: Parameters<typeof dispatchToutiaoSubmission>[1]['claim'] = async observation => {

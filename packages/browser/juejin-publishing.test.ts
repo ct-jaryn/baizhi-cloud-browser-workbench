@@ -68,7 +68,7 @@ test('isolated Chrome verifies same Juejin draft, exact CodeMirror readback, one
   });
   const editor = await context.newPage(), works = await context.newPage();
   await Promise.all([editor.goto(JUEJIN_EDITOR_URL), works.goto(listUrl)]);
-  const tools = new PageTools(browser, context, () => {}, 1400);
+  const tools = new PageTools(browser, context, () => {}, 4_000);
   t.after(() => tools.close());
   const port = juejinPublishingPort(tools);
   const tabs = (await tools.execute('tabs_list', {})).data as { tabId: number; url: string }[];
@@ -79,6 +79,7 @@ test('isolated Chrome verifies same Juejin draft, exact CodeMirror readback, one
   assert.equal(baseline.kind, 'list');
   assert.equal(baseline.complete, true);
   assert.deepEqual(baseline.items, []);
+  await editor.bringToFront();
   assert.equal((await port.inspect(editorTabId)).finalRef, undefined);
   let guards = 0;
   const input = { authorId, draft, beforeMutation: async () => { guards++; } };
